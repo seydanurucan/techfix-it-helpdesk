@@ -3,7 +3,8 @@
    Developed by Şeydanur Uçan
    ========================================================================== */
 
-Parse.initialize("Wh9Z2rZHiOS9RKjFe8jO2m4jlHD2alDBR8mWbWBn", "smXszSnygGDpyOsf7bo2wh4wGuOBNmt62h2wpoSg");
+// Örnek temizleme:
+Parse.initialize("YOUR_APP_ID", "YOUR_JAVASCRIPT_KEY");
 Parse.serverURL = "https://parseapi.back4app.com/";
 const TicketObject = Parse.Object.extend("Ticket");
 
