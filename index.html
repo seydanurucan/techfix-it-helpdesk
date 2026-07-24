@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechFix IT Helpdesk v2.0</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF & autoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <!-- SheetJS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Parse SDK -->
+    <script src="https://npmcdn.com/parse/dist/parse.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- LOGIN & REGISTER MODAL (GİRİŞ EKRANI) -->
+    <div id="authModal" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-header">
+                <i class="fa-solid fa-shield-halved auth-logo"></i>
+                <h2>TechFix IT Portal</h2>
+                <p>Sisteme erişmek için giriş yapın</p>
+            </div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginUsername">Kullanıcı Adı</label>
+                    <input type="text" id="loginUsername" placeholder="Kullanıcı adınız..." required>
+                </div>
+                <div class="form-group" style="margin-top: 10px;">
+                    <label for="loginPassword">Şifre</label>
+                    <input type="password" id="loginPassword" placeholder="******" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" style="margin-top: 20px;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Giriş Yap
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="appWrapper" style="display: none;">
+        
+        <!-- Top Navigation Bar -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fa-solid fa-headset"></i> TechFix IT Helpdesk
+            </div>
+            <div class="nav-right">
+                <div class="live-clock" id="liveClock">
+                    <i class="fa-regular fa-clock"></i> <span id="clockText">-- -- ---- --:--</span>
+                </div>
+                <div class="user-profile">
+                    <i class="fa-solid fa-circle-user"></i>
+                    <span id="navUserName">Kullanıcı</span>
+                    <button class="btn-logout" onclick="handleLogout()" title="Çıkış Yap">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="main-container">
+            <!-- Dashboard Karşılama & İstatistik Kartları -->
+            <header class="dashboard-header">
+                <div class="welcome-banner">
+                    <h1>Merhaba, <span id="welcomeUserName">Kullanıcı</span> 👋</h1>
+                </div>
+                
+                <!-- KPI İSTATİSTİK KARTLARI -->
+                <div class="kpi-grid">
+                    <div class="kpi-card total">
+                        <div class="kpi-icon"><i class="fa-solid fa-list-check"></i></div>
+                        <div class="kpi-info">
+                            <span>Toplam Talep</span>
+                            <h3 id="statTotal">0</h3>
+                        </div>
+                    </div>
+                    <div class="kpi-card pending">
+                        <div class="kpi-icon"><i class="fa-solid fa-clock"></i></div>
+                        <div class="kpi-info">
+                            <span>Bekleyen</span>
+                            <h3 id="statBekleyen">0</h3>
+                        </div>
+                    </div>
+                    <div class="kpi-card progress">
+                        <div class="kpi-icon"><i class="fa-solid fa-spinner"></i></div>
+                        <div class="kpi-info">
+                            <span>İşlemde</span>
+                            <h3 id="statIslemde">0</h3>
+                        </div>
+                    </div>
+                    <div class="kpi-card resolved">
+                        <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="kpi-info">
+                            <span>Çözülen</span>
+                            <h3 id="statCozulen">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic Form Area -->
+            <section class="card form-card">
+                <div class="card-header">
+                    <h2 id="formTitle"><i class="fa-solid fa-plus-circle"></i> Yeni IT Talebi Oluştur</h2>
+                    <button type="button" id="btnCancelEdit" class="btn btn-secondary" style="display: none;" onclick="resetForm()">İptal Et</button>
+                </div>
+                <form id="ticketForm">
+                    <input type="hidden" id="ticketId" value="">
+                    
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="personel">Personel Adı</label>
+                            <input type="text" id="personel" required placeholder="Örn: Ahmet Yılmaz">
+                        </div>
+                        <div class="form-group">
+                            <label for="baslik">Talep Başlığı</label>
+                            <input type="text" id="baslik" required placeholder="Örn: E-posta erişim sorunu">
+                        </div>
+                        <div class="form-group">
+                            <label for="kategori">Kategori</label>
+                            <select id="kategori" required>
+                                <option value="Donanım">🖨️ Donanım</option>
+                                <option value="Ağ">🌐 Ağ</option>
+                                <option value="Yazılım">💻 Yazılım</option>
+                                <option value="Güvenlik">🔐 Güvenlik</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="oncelik">Öncelik</label>
+                            <select id="oncelik" required>
+                                <option value="Düşük">🟢 Düşük</option>
+                                <option value="Orta">🟡 Orta</option>
+                                <option value="Yüksek">🔴 Yüksek</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="aciklama">Açıklama</label>
+                        <textarea id="aciklama" rows="3" required placeholder="Sorunu detaylıca açıklayınız..."></textarea>
+                    </div>
+
+                    <button type="submit" id="btnSubmitForm" class="btn btn-primary">
+                        <i class="fa-solid fa-paper-plane"></i> Talebi Kaydet
+                    </button>
+                </form>
+            </section>
+
+            <!-- Advanced Filter Section -->
+            <section class="card filter-card">
+                <div class="card-header">
+                    <h3><i class="fa-solid fa-filter"></i> Gelişmiş Arama & Filtreleme</h3>
+                </div>
+                <div class="filter-grid">
+                    <input type="text" id="filterSearch" placeholder="Başlık veya içerik ara..." oninput="applyFilters()">
+                    
+                    <select id="filterDurum" onchange="applyFilters()">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="Beklemede">Beklemede</option>
+                        <option value="İşlemde">İşlemde</option>
+                        <option value="Çözüldü">Çözüldü</option>
+                    </select>
+
+                    <select id="filterOncelik" onchange="applyFilters()">
+                        <option value="">Tüm Öncelikler</option>
+                        <option value="Düşük">🟢 Düşük</option>
+                        <option value="Orta">🟡 Orta</option>
+                        <option value="Yüksek">🔴 Yüksek</option>
+                    </select>
+
+                    <select id="filterBtPersonel" onchange="applyFilters()">
+                        <option value="">Tüm BT Personelleri</option>
+                        <option value="Atanmadı">Atanmadı</option>
+                        <option value="Ahmet Yılmaz">Ahmet Yılmaz</option>
+                        <option value="Murat Can">Murat Can</option>
+                        <option value="Ayşe Demir">Ayşe Demir</option>
+                        <option value="Mehmet Kaya">Mehmet Kaya</option>
+                    </select>
+                    
+                    <button class="btn btn-secondary" onclick="resetFilters()">Filtreleri Sıfırla</button>
+                </div>
+            </section>
+
+            <!-- Data Export Buttons -->
+            <div class="action-bar">
+                <h3>Talep Listesi</h3>
+                <div class="export-buttons">
+                    <button class="btn btn-export-pdf" onclick="exportToPDF()">
+                        <i class="fa-solid fa-file-pdf"></i> PDF İndir
+                    </button>
+                    <button class="btn btn-export-excel" onclick="exportToExcel()">
+                        <i class="fa-solid fa-file-excel"></i> Excel İndir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Ticket Table -->
+            <section class="card table-card">
+                <div class="table-responsive">
+                    <table id="ticketTable">
+                        <thead>
+                            <tr>
+                                <th>Başlık</th>
+                                <th>Personel</th>
+                                <th>Kategori</th>
+                                <th>Öncelik</th>
+                                <th>Durum</th>
+                                <th>BT Personeli</th>
+                                <th>Oluşturulma</th>
+                                <th>İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ticketTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Charts Dashboard -->
+            <section class="charts-grid">
+                <div class="card chart-card">
+                    <h3><i class="fa-solid fa-chart-pie"></i> Kategori Dağılımı</h3>
+                    <div class="chart-container">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+                <div class="card chart-card">
+                    <h3><i class="fa-solid fa-chart-line"></i> Günlük Talep Trendi</h3>
+                    <div class="chart-container">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent Logs Section -->
+            <section class="card activity-card">
+                <h3><i class="fa-solid fa-list-check"></i> Son İşlemler</h3>
+                <ul id="activityLogList" class="activity-log-list"></ul>
+            </section>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <p><strong>TechFix IT Helpdesk</strong> | Version 2.0</p>
+                <p>Developed by <span>Şeydanur Uçan</span></p>
+            </footer>
+        </div>
+
+        <!-- YENİLENMİŞ TALEP DETAY MODALI -->
+        <div id="detailModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-circle-info"></i> Talep Detayı</h2>
+                    <span class="close-btn" onclick="closeModal('detailModal')">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="detail-grid">
+                        <p><strong>Talep No:</strong> <span id="mdTalepNo" class="highlight-code">-</span></p>
+                        <p><strong>Personel:</strong> <span id="mdPersonel">-</span></p>
+                        <p><strong>Kategori:</strong> <span id="mdKategori">-</span></p>
+                        <p><strong>Öncelik:</strong> <span id="mdOncelik">-</span></p>
+                        <p><strong>Durum:</strong> <span id="mdDurum">-</span></p>
+                        <p><strong>BT Personeli:</strong> <span id="mdBtPersonel">-</span></p>
+                        <p><strong>Oluşturulma Tarihi:</strong> <span id="mdCreatedAt">-</span></p>
+                    </div>
+                    
+                    <div class="detail-block" style="margin-top: 15px;">
+                        <strong>Açıklama:</strong>
+                        <p id="mdAciklama" class="detail-text-box">-</p>
+                    </div>
+                    
+                    <div class="detail-block" style="margin-top: 15px;">
+                        <strong>Çözüm Notu:</strong>
+                        <textarea id="mdCozumNotuInput" placeholder="Çözüm detaylarını giriniz..." rows="3"></textarea>
+                        <button class="btn btn-primary" style="margin-top: 8px;" onclick="saveCozumNotu()">
+                            <i class="fa-solid fa-floppy-disk"></i> Çözüm Notunu Kaydet
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
